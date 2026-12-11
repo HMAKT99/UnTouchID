@@ -28,4 +28,5 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.touchbridge.menubar
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_IDENTITY: "-"
