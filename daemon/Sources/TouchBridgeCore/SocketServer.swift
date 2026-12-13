@@ -67,6 +67,11 @@ public final class SocketServer: @unchecked Sendable {
     private var serverFD: Int32 = -1
     private var acceptSource: DispatchSourceRead?
     private let queue: DispatchQueue
+    /// Blocking per-connection I/O (framed reads, parsing, error replies) runs here,
+    /// never on Swift's cooperative pool, so a slow or stalled client cannot starve
+    /// the async tasks that produce other connections' responses.
+    private let connectionQueue = DispatchQueue(
+        label: "dev.touchbridge.socket.connection", qos: .userInitiated, attributes: .concurrent)
     private let lifecycleLock = NSLock()
 
     /// Whether the socket server is currently listening.
@@ -201,14 +206,17 @@ public final class SocketServer: @unchecked Sendable {
 
         var noSigPipe: Int32 = 1
         setsockopt(clientFD, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe, socklen_t(MemoryLayout<Int32>.size))
-        // Handle each connection on a separate task
-        Task {
-            await handleConnection(fd: clientFD)
+        connectionQueue.async { [weak self] in
+            guard let self else { close(clientFD); return }
+            self.handleConnection(fd: clientFD)
         }
     }
 
-    private func handleConnection(fd: Int32) async {
-        defer { close(fd) }
+    /// Reads and validates a request synchronously on `connectionQueue`. Only the
+    /// authentication itself, which awaits rather than blocks, runs in a Task.
+    private func handleConnection(fd: Int32) {
+        var handedOff = false
+        defer { if !handedOff { close(fd) } }
 
         let (requestData, errorReason) = readFramedRequest(fd: fd)
         guard let data = requestData else {
@@ -234,10 +242,14 @@ public final class SocketServer: @unchecked Sendable {
         logger.info("PAM auth request: user=\(request.user) service=\(request.service) pid=\(request.pid)")
         let timeout = policyEngine.authTimeout()
 
-        if request.action == "authenticate" {
-            await handleAuthenticate(fd: fd, request: request, timeout: timeout)
-        } else {
-            await handleDiagnostic(fd: fd, request: request, timeout: timeout)
+        handedOff = true
+        Task {
+            defer { close(fd) }
+            if request.action == "authenticate" {
+                await handleAuthenticate(fd: fd, request: request, timeout: timeout)
+            } else {
+                await handleDiagnostic(fd: fd, request: request, timeout: timeout)
+            }
         }
     }
 
