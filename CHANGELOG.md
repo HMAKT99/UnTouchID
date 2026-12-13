@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- The `.pkg` (and so the Homebrew cask) now installs the menu bar app to
+  `/Applications/TouchBridge.app`. Before, it shipped only in the `.dmg`. The
+  package marks the app non-relocatable so Installer never updates a stray copy
+  elsewhere, and `uninstall.sh` removes it (only if its bundle ID matches).
+- The menu bar app reports the release version instead of a hard-coded
+  `1.0.0`: `build-release.sh` stamps `VERSION` into `CFBundleShortVersionString`
+  and `CFBundleVersion`.
+
+### Changed
+- The cask quits the menu bar app before uninstalling it.
+- `build-release.sh` fails if the menu bar app doesn't build, instead of
+  silently shipping without it.
+
 ## [2.0.2] — 2026-12-13
 
 ### Added

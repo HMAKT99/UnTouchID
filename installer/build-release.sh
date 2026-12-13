@@ -57,13 +57,15 @@ xcodegen generate 2>&1 | tail -1
 xcodebuild -project TouchBridgeMenu.xcodeproj -scheme TouchBridgeMenu \
     -configuration Release \
     -derivedDataPath "$BUILD_DIR/derived" \
+    MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$VERSION" \
     build 2>&1 | tail -1
 APP_PATH=$(find "$BUILD_DIR/derived" -name "TouchBridgeMenu.app" -type d | head -1)
 if [ -n "$APP_PATH" ]; then
     cp -R "$APP_PATH" "$BUILD_DIR/TouchBridge.app"
     echo "  ✓ Menu bar app built"
 else
-    echo "  ⚠ Menu bar app not found — skipping"
+    echo "ERROR: menu bar app not found" >&2
+    exit 1
 fi
 
 # 4. Create .pkg installer
@@ -83,6 +85,9 @@ for helper in uninstall.sh patch-pam.sh pam-common.sh; do
     cp "$PROJECT_DIR/scripts/$helper" "$PKG_ROOT/Library/Security/TouchBridge/"
 done
 cp "$PROJECT_DIR/daemon/dev.touchbridge.daemon.plist" "$PKG_ROOT/Library/Security/TouchBridge/"
+# Menu bar app, so pkg/Homebrew installs get it too (not just the dmg).
+mkdir -p "$PKG_ROOT/Applications"
+cp -R "$BUILD_DIR/TouchBridge.app" "$PKG_ROOT/Applications/"
 cp "$PROJECT_DIR/scripts/pam-common.sh" "$PKG_SCRIPTS/"
 cp "$BUILD_DIR/touchbridge-trust" "$PKG_SCRIPTS/"
 
@@ -140,8 +145,16 @@ chmod +x "$PKG_SCRIPTS/postinstall"
 # emit AppleDouble ._* files into /Library/Security/TouchBridge.
 xattr -cr "$PKG_ROOT" "$PKG_SCRIPTS"
 
+# Never relocate the app: by default Installer would update whatever copy of
+# dev.touchbridge.menubar it finds (e.g. one dragged to ~/Downloads from the
+# dmg) instead of /Applications.
+COMPONENT_PLIST="$BUILD_DIR/component.plist"
+pkgbuild --analyze --root "$PKG_ROOT" "$COMPONENT_PLIST" >/dev/null
+/usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$COMPONENT_PLIST"
+
 pkgbuild \
     --root "$PKG_ROOT" \
+    --component-plist "$COMPONENT_PLIST" \
     --scripts "$PKG_SCRIPTS" \
     --ownership recommended \
     --identifier "dev.touchbridge.pkg" \

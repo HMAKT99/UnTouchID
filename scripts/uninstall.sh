@@ -74,6 +74,16 @@ else
     info "PAM module not found — skipping."
 fi
 
+MENU_APP="/Applications/TouchBridge.app"
+if [ -d "$MENU_APP" ] && [ ! -L "$MENU_APP" ] \
+    && [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$MENU_APP/Contents/Info.plist" 2>/dev/null)" = "dev.touchbridge.menubar" ]; then
+    pkill -x TouchBridgeMenu 2>/dev/null || true
+    rm -rf "$MENU_APP"
+    info "Removed $MENU_APP"
+else
+    info "Menu bar app not found — skipping."
+fi
+
 # --- Remove Socket ---
 
 SOCK_PATH="$ACTUAL_HOME/Library/Application Support/TouchBridge/daemon.sock"

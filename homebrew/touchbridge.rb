@@ -17,7 +17,8 @@ cask "touchbridge" do
   # /etc/pam.d/sudo_local (Sonoma+, unprotected), and legacy direct edits of
   # /etc/pam.d/sudo and /etc/pam.d/screensaver (strip only our auth entries).
   # Only then remove binaries.
-  uninstall script: {
+  uninstall quit:   "dev.touchbridge.menubar",
+            script: {
               executable: "/bin/bash",
               args:       ["/Library/Security/TouchBridge/uninstall.sh"],
               sudo:       true,
