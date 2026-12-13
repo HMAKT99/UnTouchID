@@ -1,6 +1,6 @@
 cask "touchbridge" do
-  version "2.0.1"
-  sha256 "87c8fde3f87febe0da79c0a6afddd7f82817c148ff3d7c8be1a57c3dcd7bf667"
+  version "2.0.2"
+  sha256 "ecaa271117a3c2cf5ca29a6b6e25f4cd7530739d362b7e07530eba2357d8ebc9"
 
   url "https://github.com/HMAKT99/UnTouchID/releases/download/v#{version}/TouchBridge-#{version}.pkg"
   name "TouchBridge"
