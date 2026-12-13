@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.0.2] — 2026-12-13
+
+### Added
+- App icon for the macOS menu bar app and the iOS companion, plus a
+  1024×1024 `assets/icon.png` for listings (#50, #51). The icon is rendered by
+  `scripts/generate-icon.swift`.
+
+### Fixed
+- Daemon socket connections are read and parsed on a dedicated dispatch queue
+  instead of Swift's cooperative thread pool, so a slow client can no longer
+  stall other replies. This fixes an intermittent CI failure on low-core
+  runners (#52).
+- Test-only data race in `MockBLEServer` under Thread Sanitizer (#47).
+
+### Changed
+- Internal refactors of `SocketServer` frame reading and the companion's
+  `ChallengeHandler`; no protocol change (#48, #49).
+- Install docs cover `brew tap` and `brew trust`; v2 on-device acceptance
+  checklist added (#38).
+
 ## [2.0.1] — 2026-10-30
 
 ### Fixed
